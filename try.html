@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You 💌</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@400;700&display=swap');
+
+        :root {
+            --bg-color: #ffe8e8;
+            --envelope-color: #ff6b6b;
+            --envelope-flap: #ff8787;
+            --paper-color: #fffdf0;
+            --text-color: #444;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            height: 100vh;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            background: var(--bg-color);
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+        }
+
+        /* --- ENVELOPE STYLES --- */
+        .envelope-wrapper {
+            position: relative; cursor: pointer;
+            transition: transform 0.5s;
+        }
+        .envelope-wrapper:hover { transform: scale(1.05); }
+
+        .envelope {
+            position: relative; width: 300px; height: 200px;
+            background: var(--envelope-color);
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .flap {
+            position: absolute; top: 0; left: 0;
+            width: 0; height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 110px solid var(--envelope-flap);
+            transform-origin: top; transition: 0.5s ease-in-out; z-index: 5;
+        }
+        .envelope.open .flap { transform: rotateX(180deg); z-index: 1; }
+        .pocket {
+            position: absolute; bottom: 0; left: 0;
+            width: 0; height: 0;
+            border-left: 150px solid var(--envelope-color);
+            border-right: 150px solid var(--envelope-color);
+            border-top: 100px solid transparent;
+            border-bottom: 100px solid var(--envelope-flap);
+            border-radius: 0 0 10px 10px; z-index: 4;
+        }
+        .letter-preview {
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 260px; height: 180px; background: var(--paper-color);
+            z-index: 3; transition: 1s ease-in-out 0.5s;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Dancing Script', cursive; color: #888;
+        }
+        .envelope.open .letter-preview { bottom: 100px; height: 300px; z-index: 6; }
+
+        /* --- FULL SCREEN LETTER OVERLAY --- */
+        .full-letter-view {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 20; opacity: 0; transition: opacity 0.5s;
+        }
+
+        .paper-content {
+            width: 90%; max-width: 500px;
+            min-height: 400px; /* Fixed height for smooth transitions */
+            background: var(--paper-color);
+            padding: 40px; border-radius: 5px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: left;
+            position: relative;
+            overflow: hidden; /* Hides content sliding out */
+        }
+
+        .paper-content p {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.3rem; line-height: 1.6; color: #2d3436;
+        }
+
+        /* --- TRANSITION ANIMATIONS --- */
+        .letter-page {
+            transition: all 0.8s ease-in-out;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Page 1 Exiting: Goes DOWN and fades out */
+        .slide-out-down {
+            opacity: 0;
+            transform: translateY(50px);
+        }
+
+        /* Page 2 Entering: Starts DOWN, comes UP */
+        .hidden-start {
+            opacity: 0;
+            transform: translateY(50px);
+            display: none;
+        }
+        
+        .active-view {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+
+        .action-btn {
+            display: block; margin: 20px auto 0;
+            padding: 10px 30px; background: var(--envelope-color); color: white;
+            border: none; border-radius: 20px; font-family: 'Nunito', sans-serif;
+            cursor: pointer; transition: 0.3s;
+        }
+        .action-btn:hover { background: #d63031; }
+
+        /* --- PROPOSAL SCREEN --- */
+        .proposal-screen {
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff0f3; z-index: 30; text-align: center;
+        }
+        
+        h1 { font-family: 'Nunito', sans-serif; color: #d6336c; font-size: 2rem; margin-bottom: 10px; }
+        .sub-text { color: #862e9c; font-size: 1.1rem; margin-bottom: 30px; padding: 0 20px; }
+        
+        .btn-group { position: relative; width: 100%; height: 60px; display: flex; justify-content: center; gap: 20px; }
+        button.yes { background: #20c997; color: white; padding: 10px 40px; border: none; border-radius: 50px; font-size: 1.2rem; cursor: pointer; }
+        button.no { background: #ff6b6b; color: white; padding: 10px 40px; border: none; border-radius: 50px; font-size: 1.2rem; position: absolute; transition: 0.1s; cursor: pointer;}
+
+    </style>
+</head>
+<body>
+
+    <div class="envelope-wrapper" onclick="openEnvelope()">
+        <div class="envelope" id="envelope">
+            <div class="flap"></div>
+            <div class="pocket"></div>
+            <div class="letter-preview">Here we go ...</div>
+        </div>
+        <p style="margin-top: 50px; color: #888;"><center>Happy Propose Day !!!</center></p>
+    </div>
+
+    <div class="full-letter-view" id="letter-view">
+        <div class="paper-content">
+            
+            <div id="page-1" class="letter-page">
+                <p>
+                    To my kindestt sweetesttt bestuu, <br><br>
+    I know our story hasn't been a fairytale. I know I've been the storm when I should have been your shelter, and I caused cracks in the very foundation I promised to protect. I know I caused scars that 'sorry' can't simply erase, and I don't expect you to forget the pain I caused. <br><br>You deserve the best, not because you are perfect, but because of how beautifully you carry yourself even when things are imperfect.
+                </p>
+                <button class="action-btn" onclick="nextPage()">Turn Page ➝</button>
+            </div>
+
+            <div id="page-2" class="letter-page hidden-start">
+                <p>
+                   I am not writing this to ask for forgiveness that I haven't earned back or to rush a "forever" that we are still rebuilding. I just simply wanna <i>be there</i>.<br><br>
+    
+    To be the ear that listens without judgment, the hand that holds yours when the world gets loud, To be your anchor when the waves get high, and to be with you forever n ever n ever ...<br><br>
+    
+    So, I have something to propose to you ...
+                </p>
+                <button class="action-btn" onclick="showProposal()">See Proposal ❤️</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="proposal-screen" id="proposal">
+        <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbXNtaHZ4Nm93anh6Ym5lMGF0eHRoZ2dtOXF4dDN4eGg0Z2V3YnZ3aiZlcD12MV9zdGlja2Vyc19zZWFyY2gmY3Q9cw/cLS1cfxvGOPVpf9g3y/giphy.gif" alt="Bear" style="width: 150px; margin-bottom: 20px;">
+        
+        <h1>Would you give me the honour ???</h1>
+        <p class="sub-text">To love you quietly, support you loudly<br>Not just for today, but for every tomorrow. To be your bestest friend alwayss.❤️</p>
+        
+        <div class="btn-group">
+            <button class="yes" onclick="accept()">Okay ❤️</button>
+            <button class="no" id="no-btn" onmouseover="moveBtn()" onclick="moveBtn()">No</button>
+        </div>
+    </div>
+
+    <div class="proposal-screen" id="success" style="display:none; background:#fff;">
+        <img src="https://media.giphy.com/media/T86i6yDyOYz7J6dPhf/giphy.gif" alt="Yay" style="width:250px;">
+        <h1>Proposal Accepted 🔒</h1>
+        <p>I'm not going anywhere.</p>
+    </div>
+
+    <audio id="bg-music" loop> 
+        <source src="bhediya.mp3" type="audio/mpeg"> 
+    </audio>
+
+    <script>
+        function openEnvelope() {
+            document.getElementById('envelope').classList.add('open');
+            const music = document.getElementById('bg-music');
+            if(music) { music.volume = 0.5; music.play().catch(e=>console.log(e)); }
+            
+            setTimeout(() => {
+                const view = document.getElementById('letter-view');
+                view.style.display = 'flex';
+                setTimeout(() => { view.style.opacity = '1'; }, 50);
+            }, 1000);
+        }
+
+        function nextPage() {
+            const p1 = document.getElementById('page-1');
+            const p2 = document.getElementById('page-2');
+
+            // 1. Animate Page 1: Slide DOWN and Fade OUT
+            p1.classList.add('slide-out-down');
+
+            // 2. Wait 600ms, then swap to Page 2
+            setTimeout(() => {
+                p1.style.display = 'none'; // Remove Page 1
+                
+                // Prepare Page 2
+                p2.style.display = 'block'; 
+                // Force a "reflow" so the browser realizes it's there before we animate it
+                void p2.offsetWidth; 
+                
+                // 3. Animate Page 2: Slide UP (to center) and Fade IN
+                p2.classList.remove('hidden-start');
+                p2.classList.add('active-view');
+            }, 600);
+        }
+
+        function showProposal() {
+            document.getElementById('letter-view').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('letter-view').style.display = 'none';
+                document.getElementById('proposal').style.display = 'flex';
+            }, 500);
+        }
+
+        function moveBtn() {
+            const btn = document.getElementById('no-btn');
+            const x = Math.random() * (window.innerWidth - 100);
+            const y = Math.random() * (window.innerHeight - 100);
+            btn.style.position = 'fixed';
+            btn.style.left = x + 'px';
+            btn.style.top = y + 'px';
+        }
+
+        function accept() {
+            document.getElementById('proposal').style.display = 'none';
+            document.getElementById('success').style.display = 'flex';
+            
+            // Confetti
+            for(let i=0; i<50; i++) {
+                const heart = document.createElement('div');
+                heart.innerHTML = '❤️';
+                heart.style.position = 'fixed';
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.top = '-10vh';
+                heart.style.fontSize = Math.random() * 30 + 10 + 'px';
+                heart.style.animation = 'fall 3s linear forwards';
+                document.body.appendChild(heart);
+            }
+        }
+        
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `@keyframes fall { to { transform: translateY(110vh); } }`;
+        document.head.appendChild(styleSheet);
+    </script>
+</body>
+</html>
